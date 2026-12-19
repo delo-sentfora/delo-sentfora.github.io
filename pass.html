@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Новый пароль</title>
+<style>
+:root{color-scheme:dark}
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0f1116;color:#e9ecf2;font:16px/1.4 system-ui,-apple-system,sans-serif;padding:16px;box-sizing:border-box}
+form{width:100%;max-width:360px;background:#171a21;border:1px solid #2a2d33;border-radius:14px;padding:22px}
+h1{margin:0 0 6px;font-size:20px}
+p{margin:0 0 16px;color:#a3a8b2;font-size:14px}
+input{width:100%;box-sizing:border-box;margin:0 0 10px;padding:12px;border-radius:10px;border:1px solid #2f333b;background:#0f1116;color:#fff;font-size:16px}
+button{width:100%;padding:12px;border:0;border-radius:10px;background:#7b4bd6;color:#fff;font-weight:700;font-size:16px;cursor:pointer}
+button:disabled{opacity:.6}
+.msg{margin-top:12px;font-size:14px}
+.ok{color:#7fdc9a}.err{color:#ff8a8a}
+</style>
+</head>
+<body>
+<form id="f">
+  <h1>Новый пароль</h1>
+  <p>Для входа админа на сайте. Придумай пароль (не меньше 8 символов).</p>
+  <input id="p1" type="password" autocomplete="new-password" placeholder="новый пароль" minlength="8" required>
+  <input id="p2" type="password" autocomplete="new-password" placeholder="ещё раз" minlength="8" required>
+  <button id="b" type="submit">Сохранить</button>
+  <div class="msg" id="m"></div>
+</form>
+<script>
+/* Страница для ссылки «восстановить пароль» из письма Supabase: берёт одноразовый токен из адреса и ставит новый пароль.
+   Ключ — тот же публичный, что в js/sb.js. */
+(function(){
+var KEY="sb_publishable_HnI0Ed6xBN-9mObrBGfg6A_w0TJEFWX", DIRECT="https://redroeevhlgkidfwaeqk.supabase.co";
+var BASE=location.hostname.indexOf("vercel.app")>-1?location.origin+"/sb":DIRECT;
+var h=new URLSearchParams((location.hash||"").replace(/^#/,"")), tok=h.get("access_token"), m=document.getElementById("m");
+function say(t,ok){m.textContent=t; m.className="msg "+(ok?"ok":"err")}
+if(!tok) say(h.get("error_description")?"Ссылка устарела или уже использована. Отправь письмо ещё раз.":"В адресе нет токена из письма. Открой эту страницу по ссылке из письма Supabase.",false);
+history.replaceState(null,"",location.pathname);
+document.getElementById("f").onsubmit=function(e){e.preventDefault();
+  var a=document.getElementById("p1").value, b=document.getElementById("p2").value;
+  if(!tok) return; if(a!==b){say("Пароли не совпадают",false); return}
+  var bt=document.getElementById("b"); bt.disabled=true;
+  fetch(BASE+"/auth/v1/user",{method:"PUT",headers:{"apikey":KEY,"Authorization":"Bearer "+tok,"Content-Type":"application/json"},body:JSON.stringify({password:a})})
+    .then(function(r){return r.json().then(function(j){if(!r.ok) throw new Error(j.msg||j.error_description||j.message||r.status); return j})})
+    .then(function(j){say("Готово! Пароль сменён"+(j.email?" для "+j.email:"")+". Теперь входи на сайте с этим паролем.",true); bt.textContent="Сохранено"})
+    .catch(function(err){bt.disabled=false; say("Не получилось: "+err.message,false)})};
+})();
+</script>
+</body>
+</html>
